@@ -10,6 +10,10 @@ import {
 } from "#/utils/conversation-archive-status";
 import { ConversationCard } from "./conversation-card/conversation-card";
 import type { TurnIntoProjectCommand } from "#/hooks/mutation/use-turn-into-project";
+import {
+  TURN_INTO_PROJECT_DRAG_TYPE,
+  useTurnIntoProjectStore,
+} from "#/stores/turn-into-project-store";
 import { ConversationCardPreview } from "./conversation-card/conversation-card-preview";
 
 interface ConversationPanelRowProps {
@@ -82,6 +86,10 @@ export const ConversationPanelRow = React.memo(function ConversationPanelRow({
   setOpenContextMenuId,
 }: ConversationPanelRowProps) {
   const runtimeMissing = isMissingSandboxStatus(conversation.sandbox_status);
+  const turnIntoProject = isArchived
+    ? undefined
+    : turnIntoProjectCommand(conversation);
+  const setDragged = useTurnIntoProjectStore((state) => state.setDragged);
   const sandboxId = conversation.sandbox_id;
   return (
     <Tooltip
@@ -136,6 +144,15 @@ export const ConversationPanelRow = React.memo(function ConversationPanelRow({
             void prefetchConversation(conversation.id);
           }
         }}
+        // A conversation can be dropped on Projects to turn it into one.
+        onDragStart={(event) => {
+          if (turnIntoProject?.action !== "turn") return;
+          const { dataTransfer } = event;
+          dataTransfer.setData(TURN_INTO_PROJECT_DRAG_TYPE, conversation.id);
+          dataTransfer.effectAllowed = "copyLink";
+          setDragged(conversation);
+        }}
+        onDragEnd={() => setDragged(null)}
         className={cn(
           "block rounded-md transition-colors",
           !contextMenuOpen && "hover:bg-surface",
@@ -168,9 +185,7 @@ export const ConversationPanelRow = React.memo(function ConversationPanelRow({
           onEditTags={
             allowEditTags ? () => handleEditTags(conversation.id) : undefined
           }
-          turnIntoProject={
-            isArchived ? undefined : turnIntoProjectCommand(conversation)
-          }
+          turnIntoProject={turnIntoProject}
           onChangeTitle={(title) =>
             handleConversationTitleChange(conversation.id, title)
           }

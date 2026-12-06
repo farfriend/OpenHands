@@ -20,6 +20,7 @@ import { useFreeModels } from "#/hooks/query/use-free-models";
 import { formatModelPillLabel } from "#/utils/format-model-name";
 import { useModelCatalogWarning } from "#/hooks/use-model-catalog-warning";
 import { ModelCatalogWarning } from "#/components/shared/model-catalog-warning";
+import { TurnIntoProjectMenuItem } from "./turn-into-project-menu-item";
 
 const PROFILE_LABEL_MAX_CHARS = 18;
 
@@ -197,6 +198,7 @@ export function ChatInputLlmProfileMenuContent({
           </NavigationLink>
         </li>
       )}
+      <TurnIntoProjectMenuItem onClose={onClose} dividerInset={dividerInset} />
     </>
   );
 }

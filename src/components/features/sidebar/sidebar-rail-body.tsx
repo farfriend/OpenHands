@@ -50,6 +50,7 @@ import { useFactoryContext } from "#/hooks/use-factory-context";
 import { CanvasExtensionIcon } from "#/components/features/canvas-extensions/canvas-extension-icon";
 import type { Backend } from "#/api/backend-registry/types";
 import { useProjectsEnabled } from "#/hooks/query/use-projects";
+import { ProjectsDropTarget } from "./projects-drop-target";
 import { useProjectView } from "#/hooks/query/use-conversation-project";
 import { NEW_PROJECT_PATH, PROJECTS_PATH } from "#/utils/project-paths";
 import { useNavigation } from "#/context/navigation-context";
@@ -295,18 +296,20 @@ export function SidebarRailBody({
               />
             )}
             {projectsEnabled && (
-              <SidebarNavLink
-                to={PROJECTS_PATH}
-                label={t(I18nKey.PROJECTS$TITLE)}
-                testId="sidebar-projects-link"
-                collapsed={collapsed}
-                icon={<FolderKanban width={ICON_SIZE} height={ICON_SIZE} />}
-                addAction={{
-                  label: t(I18nKey.PROJECTS$NEW),
-                  testId: "sidebar-new-project",
-                  onClick: () => navigate(NEW_PROJECT_PATH),
-                }}
-              />
+              <ProjectsDropTarget collapsed={collapsed}>
+                <SidebarNavLink
+                  to={PROJECTS_PATH}
+                  label={t(I18nKey.PROJECTS$TITLE)}
+                  testId="sidebar-projects-link"
+                  collapsed={collapsed}
+                  icon={<FolderKanban width={ICON_SIZE} height={ICON_SIZE} />}
+                  addAction={{
+                    label: t(I18nKey.PROJECTS$NEW),
+                    testId: "sidebar-new-project",
+                    onClick: () => navigate(NEW_PROJECT_PATH),
+                  }}
+                />
+              </ProjectsDropTarget>
             )}
             {hasAutomationInterface() && isFactoriesSupported && (
               <SidebarNavLink

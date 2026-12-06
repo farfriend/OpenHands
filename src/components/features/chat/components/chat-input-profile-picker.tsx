@@ -16,6 +16,7 @@ import { Typography } from "#/ui/typography";
 import { I18nKey } from "#/i18n/declaration";
 import { cn } from "#/utils/utils";
 import { getLockedCloudHost } from "#/api/agent-server-config";
+import { TurnIntoProjectMenuItem } from "./turn-into-project-menu-item";
 
 interface ChatInputProfileMenuContentProps {
   onClose: () => void;
@@ -137,6 +138,7 @@ export function ChatInputProfileMenuContent({
           </NavigationLink>
         </li>
       )}
+      <TurnIntoProjectMenuItem onClose={onClose} dividerInset={dividerInset} />
     </>
   );
 }
