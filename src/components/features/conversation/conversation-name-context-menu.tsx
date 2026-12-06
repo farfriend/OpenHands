@@ -1,5 +1,5 @@
 import React from "react";
-import { ExternalLink, Gauge, Share2 } from "lucide-react";
+import { ExternalLink, FolderKanban, Gauge, Share2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useActiveBackend } from "#/contexts/active-backend-context";
 import { useActiveConversation } from "#/hooks/query/use-active-conversation";
@@ -28,6 +28,8 @@ import { AppearancePortal } from "#/components/shared/appearance-portal";
 interface ConversationNameContextMenuProps {
   onClose: () => void;
   onRename?: (event: React.MouseEvent<HTMLButtonElement>) => void;
+  /** Turns the conversation into a project; set only while Projects is on. */
+  onTurnIntoProject?: (event: React.MouseEvent<HTMLButtonElement>) => void;
   onDelete?: (event: React.MouseEvent<HTMLButtonElement>) => void;
   onStop?: (event: React.MouseEvent<HTMLButtonElement>) => void;
   onDisplayCost?: (event: React.MouseEvent<HTMLButtonElement>) => void;
@@ -92,6 +94,7 @@ function PublicShareToggle({
 export function ConversationNameContextMenu({
   onClose,
   onRename,
+  onTurnIntoProject,
   onDelete,
   onStop,
   onDisplayCost,
@@ -208,6 +211,21 @@ export function ConversationNameContextMenu({
             text={t(I18nKey.BUTTON$RENAME)}
           />
         </ContextMenuListItem>
+      )}
+
+      {onTurnIntoProject && (
+        <>
+          <Divider testId="separator-project" inset="menu" />
+          <ContextMenuListItem
+            testId="turn-into-project-button"
+            onClick={onTurnIntoProject}
+          >
+            <ConversationNameContextMenuIconText
+              icon={<FolderKanban className="h-4 w-4" aria-hidden />}
+              text={t(I18nKey.PROJECTS$TURN_INTO)}
+            />
+          </ContextMenuListItem>
+        </>
       )}
 
       {hasTools && <Divider testId="separator-tools" inset="menu" />}

@@ -55,6 +55,7 @@ import { ErrorMessageBanner } from "./error-message-banner";
 import { ConnectionRecoveryNotice } from "./connection-recovery-notice";
 import { SkillInstallRestartBanner } from "./skill-install-restart-banner";
 import { ResolvedConversationBanner } from "./resolved-conversation-banner";
+import { TurnIntoProjectLink } from "./turn-into-project-link";
 import { LlmNotConfiguredBanner } from "#/components/features/home/llm-not-configured-banner";
 import { useLlmConfigured } from "#/hooks/use-llm-configured";
 import { useBudgetLimitError } from "#/hooks/use-budget-limit-error";
@@ -993,6 +994,7 @@ export function ChatInterface({
                 </div>
 
                 {dockedOrInlineComposer}
+                {!composerDockTarget && <TurnIntoProjectLink />}
               </div>
             )}
           </div>

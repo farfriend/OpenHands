@@ -22,6 +22,7 @@ interface ConversationCardActionsProps {
   ) => void;
   onEdit?: (event: React.MouseEvent<HTMLButtonElement>) => void;
   onEditTags?: (event: React.MouseEvent<HTMLButtonElement>) => void;
+  onTurnIntoProject?: (event: React.MouseEvent<HTMLButtonElement>) => void;
   onDownloadViaVSCode?: (event: React.MouseEvent<HTMLButtonElement>) => void;
   onDownloadConversation?: (event: React.MouseEvent<HTMLButtonElement>) => void;
   isShared?: boolean;
@@ -42,6 +43,7 @@ export function ConversationCardActions({
   onNewConversationInSandbox,
   onEdit,
   onEditTags,
+  onTurnIntoProject,
   onDownloadViaVSCode,
   onDownloadConversation,
   isShared,
@@ -139,6 +141,7 @@ export function ConversationCardActions({
             onNewConversationInSandbox={onNewConversationInSandbox}
             onEdit={onEdit}
             onEditTags={onEditTags}
+            onTurnIntoProject={onTurnIntoProject}
             onDownloadViaVSCode={
               conversationId && showOptions ? onDownloadViaVSCode : undefined
             }

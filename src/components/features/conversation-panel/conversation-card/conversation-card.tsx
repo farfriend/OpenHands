@@ -49,6 +49,8 @@ interface ConversationCardProps {
    * leaves this undefined there and the menu item disappears.
    */
   onEditTags?: () => void;
+  /** Turns the conversation into a project; set only while Projects is on. */
+  onTurnIntoProject?: () => void;
   showOptions?: boolean;
   title: string;
   titlePending?: boolean;
@@ -99,6 +101,7 @@ export function ConversationCard({
   onNewConversationInSandbox,
   onChangeTitle,
   onEditTags,
+  onTurnIntoProject,
   showOptions,
   title,
   titlePending,
@@ -201,6 +204,15 @@ export function ConversationCard({
     onContextMenuToggle?.(false);
   };
 
+  const handleTurnIntoProject = (
+    event: React.MouseEvent<HTMLButtonElement>,
+  ) => {
+    event.preventDefault();
+    event.stopPropagation();
+    onTurnIntoProject?.();
+    onContextMenuToggle?.(false);
+  };
+
   const handleDownloadViaVSCode = async (
     event: React.MouseEvent<HTMLButtonElement>,
   ) => {
@@ -290,6 +302,7 @@ export function ConversationCard({
     onUnarchive ||
     onChangeTitle ||
     onEditTags ||
+    onTurnIntoProject ||
     onToggleShared ||
     showOptions
   );
@@ -387,6 +400,9 @@ export function ConversationCard({
                       }
                       onEdit={onChangeTitle && handleEdit}
                       onEditTags={onEditTags && handleEditTags}
+                      onTurnIntoProject={
+                        onTurnIntoProject && handleTurnIntoProject
+                      }
                       onDownloadViaVSCode={handleDownloadViaVSCode}
                       onDownloadConversation={handleDownloadConversation}
                       isShared={isShared}
@@ -424,6 +440,7 @@ export function ConversationCard({
                   }
                   onEdit={onChangeTitle && handleEdit}
                   onEditTags={onEditTags && handleEditTags}
+                  onTurnIntoProject={onTurnIntoProject && handleTurnIntoProject}
                   onDownloadViaVSCode={handleDownloadViaVSCode}
                   onDownloadConversation={handleDownloadConversation}
                   isShared={isShared}

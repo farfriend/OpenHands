@@ -17,6 +17,8 @@ import { ConfirmDeleteModal } from "../conversation-panel/confirm-delete-modal";
 import { ConfirmStopModal } from "../conversation-panel/confirm-stop-modal";
 import { TranscriptExportModal } from "./transcript-export-modal";
 import { ProjectBadge } from "./project-badge";
+import { useTurnIntoProject } from "#/hooks/mutation/use-turn-into-project";
+import { useIsArchivedConversation } from "#/hooks/use-is-archived-conversation";
 
 export function ConversationName() {
   const { t } = useTranslation("openhands");
@@ -28,6 +30,8 @@ export function ConversationName() {
     conversation?.title,
   );
   const { mutate: updateConversation } = useUpdateConversation();
+  const { turnIntoProject } = useTurnIntoProject();
+  const isArchived = useIsArchivedConversation();
 
   const [titleMode, setTitleMode] = React.useState<"view" | "edit">("view");
   const [contextMenuOpen, setContextMenuOpen] = React.useState(false);
@@ -233,6 +237,17 @@ export function ConversationName() {
               <ConversationNameContextMenu
                 onClose={() => setContextMenuOpen(false)}
                 onRename={handleRename}
+                onTurnIntoProject={
+                  turnIntoProject &&
+                  conversation &&
+                  !conversation.tags?.project &&
+                  !isArchived
+                    ? () => {
+                        setContextMenuOpen(false);
+                        turnIntoProject(conversation);
+                      }
+                    : undefined
+                }
                 onDelete={handleDelete}
                 onStop={shouldShowStop ? handleStop : undefined}
                 onDisplayCost={

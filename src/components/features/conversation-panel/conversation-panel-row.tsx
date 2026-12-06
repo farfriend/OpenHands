@@ -39,6 +39,8 @@ interface ConversationPanelRowProps {
   handleStopConversation: (id: string) => void;
   handleNewConversationInSandbox: (sandboxId: string) => void;
   handleEditTags: (id: string) => void;
+  /** Undefined while Projects is off. */
+  handleTurnIntoProject?: (conversation: AppConversation) => void;
   handleConversationTitleChange: (id: string, title: string) => void;
   handleTogglePin: (conversation: AppConversation) => void;
   setOpenContextMenuId: (id: string | null) => void;
@@ -72,6 +74,7 @@ export const ConversationPanelRow = React.memo(function ConversationPanelRow({
   handleStopConversation,
   handleNewConversationInSandbox,
   handleEditTags,
+  handleTurnIntoProject,
   handleConversationTitleChange,
   handleTogglePin,
   setOpenContextMenuId,
@@ -162,6 +165,11 @@ export const ConversationPanelRow = React.memo(function ConversationPanelRow({
           }
           onEditTags={
             allowEditTags ? () => handleEditTags(conversation.id) : undefined
+          }
+          onTurnIntoProject={
+            handleTurnIntoProject && !conversation.tags?.project && !isArchived
+              ? () => handleTurnIntoProject(conversation)
+              : undefined
           }
           onChangeTitle={(title) =>
             handleConversationTitleChange(conversation.id, title)

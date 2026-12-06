@@ -10,6 +10,7 @@ import { ConversationNameContextMenuIconText } from "../../conversation/conversa
 import {
   Archive,
   ArchiveRestore,
+  FolderKanban,
   Gauge,
   Share2,
   SquarePlus,
@@ -35,6 +36,8 @@ interface ConversationCardContextMenuProps {
   ) => void;
   onEdit?: (event: React.MouseEvent<HTMLButtonElement>) => void;
   onEditTags?: (event: React.MouseEvent<HTMLButtonElement>) => void;
+  /** Turns the conversation into a project; set only while Projects is on. */
+  onTurnIntoProject?: (event: React.MouseEvent<HTMLButtonElement>) => void;
   onDisplayCost?: (event: React.MouseEvent<HTMLButtonElement>) => void;
   onShowAgentTools?: (event: React.MouseEvent<HTMLButtonElement>) => void;
   onShowSkills?: (event: React.MouseEvent<HTMLButtonElement>) => void;
@@ -61,6 +64,7 @@ export function ConversationCardContextMenu({
   onNewConversationInSandbox,
   onEdit,
   onEditTags,
+  onTurnIntoProject,
   onDisplayCost,
   onShowAgentTools,
   onShowSkills,
@@ -148,6 +152,24 @@ export function ConversationCardContextMenu({
         ],
         // eslint-disable-next-line i18next/no-literal-string -- internal section id, not user-facing
         "edit-section",
+      )}
+      {generateSection(
+        [
+          onTurnIntoProject && (
+            <ContextMenuListItem
+              key="turn-into-project-button"
+              testId="turn-into-project-button"
+              onClick={onTurnIntoProject}
+            >
+              <ConversationNameContextMenuIconText
+                icon={<FolderKanban className="h-4 w-4" aria-hidden />}
+                text={t(I18nKey.PROJECTS$TURN_INTO)}
+              />
+            </ContextMenuListItem>
+          ),
+        ],
+        // eslint-disable-next-line i18next/no-literal-string -- internal section id, not user-facing
+        "project-section",
       )}
       {generateSection(
         [
