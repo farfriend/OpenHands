@@ -1,49 +1,119 @@
+import React from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import ProjectsService from "#/api/projects-service/projects-service.api";
 import AgentServerConversationService from "#/api/conversation-service/agent-server-conversation-service.api";
-import type { AppConversation } from "#/api/conversation-service/agent-server-conversation-service.types";
 import { resolveNewConversationWorkspace } from "#/api/conversation-workspace";
 import { buildConversationLaunchPolicies } from "#/api/agent-server-adapter";
 import SettingsService from "#/api/settings-service/settings-service.api";
 import { conversationMention } from "#/components/features/markdown/conversation-mention";
 import { useActiveBackend } from "#/contexts/active-backend-context";
 import { useNavigation } from "#/context/navigation-context";
-import { useBackendScopedPath } from "#/hooks/use-backend-scoped-path";
 import {
   projectsQueryRoot,
   useProjectsEnabled,
 } from "#/hooks/query/use-projects";
 import { I18nKey } from "#/i18n/declaration";
+import {
+  useTurnIntoProjectStore,
+  type TurnIntoProjectSource,
+} from "#/stores/turn-into-project-store";
 import { displayApiErrorToast } from "#/utils/custom-toast-handlers";
+import { projectPath } from "#/utils/project-paths";
 import { randomUUID } from "#/utils/random-uuid";
 
-type TurnIntoProjectSource = Pick<
-  AppConversation,
-  "id" | "title" | "tags" | "selected_workspace"
->;
-
-/** The user's first message to the new coordinator. */
-export const turnIntoProjectMessage = (conversation: TurnIntoProjectSource) =>
-  `Turn ${conversationMention(conversation.title, conversation.id)} into a project.`;
+/**
+ * Tag a conversation gets once it was turned into a project: the project's
+ * id. It does not make the conversation a member; only the coordinator
+ * starts the project's conversations. Canvas reads it to offer "Open
+ * project" instead of turning the conversation into a second project.
+ */
+export const TURNED_INTO_PROJECT_TAG = "turnedintoproject";
 
 /**
- * Turns a conversation into a project: creates a project named after it,
- * starts its coordinator, sends the coordinator the user's first message,
- * which mentions the conversation, and opens the coordinator. The
- * conversation itself stays where it is; the coordinator reads it through
- * the mention.
+ * The coordinator's first message: system information naming the
+ * conversation the user started the project from, then the user's own note
+ * when they wrote one.
  */
-export function useTurnIntoProject() {
+export function turnIntoProjectMessage(
+  conversation: Pick<TurnIntoProjectSource, "id" | "title">,
+  note = "",
+) {
+  const mention = conversationMention(conversation.title, conversation.id);
+  const info =
+    `<system-information>The user has requested this new project based on ` +
+    `the conversation ${mention}. Read it with read_conversation. If you ` +
+    `need more than it returns, look the conversation up on this server by ` +
+    `its id, for example with the OpenHands SDK skill.</system-information>`;
+  return note.trim() ? `${info}\n\n${note.trim()}` : info;
+}
+
+export type TurnIntoProjectAction = "turn" | "open";
+
+export interface TurnIntoProjectCommand {
+  action: TurnIntoProjectAction;
+  run: () => void;
+}
+
+/**
+ * The Turn into project command of any conversation: undefined while
+ * Projects is off and for a conversation that is already in a project. A
+ * conversation turned into a project earlier opens that project instead.
+ */
+export function useTurnIntoProjectCommands() {
+  const enabled = useProjectsEnabled();
+  const open = useTurnIntoProjectStore((state) => state.open);
+  const { navigate } = useNavigation();
+  return React.useCallback(
+    (
+      conversation: TurnIntoProjectSource | null | undefined,
+    ): TurnIntoProjectCommand | undefined => {
+      if (!enabled || !conversation || conversation.tags?.project) {
+        return undefined;
+      }
+      const projectId = conversation.tags?.[TURNED_INTO_PROJECT_TAG];
+      return projectId
+        ? { action: "open", run: () => navigate(projectPath(projectId)) }
+        : { action: "turn", run: () => open(conversation) };
+    },
+    [enabled, open, navigate],
+  );
+}
+
+/** {@link useTurnIntoProjectCommands} for one conversation. */
+export function useTurnIntoProjectCommand(
+  conversation: TurnIntoProjectSource | null | undefined,
+) {
+  return useTurnIntoProjectCommands()(conversation);
+}
+
+export const turnIntoProjectLabel = (action: TurnIntoProjectAction) =>
+  action === "open"
+    ? I18nKey.PROJECTS$OPEN_ITS_PROJECT
+    : I18nKey.PROJECTS$TURN_INTO;
+
+interface TurnIntoProjectInput {
+  conversation: TurnIntoProjectSource;
+  name: string;
+  /** More for the coordinator, after the user's first sentence. */
+  note: string;
+}
+
+/**
+ * Turns a conversation into a project: creates the project, starts its
+ * coordinator, sends the coordinator a first message naming the
+ * conversation, marks the conversation with the project, and
+ * opens the coordinator. The conversation itself stays outside the project;
+ * the coordinator reads it through the mention.
+ */
+export function useTurnIntoProject({ onSuccess }: { onSuccess?: () => void }) {
   const { t } = useTranslation("openhands");
   const queryClient = useQueryClient();
   const { backend } = useActiveBackend();
   const { navigate } = useNavigation();
-  const scopedPath = useBackendScopedPath();
-  const enabled = useProjectsEnabled();
 
-  const mutation = useMutation({
-    mutationFn: async (conversation: TurnIntoProjectSource) => {
+  return useMutation({
+    mutationFn: async ({ conversation, name, note }: TurnIntoProjectInput) => {
       // The coordinator works in the conversation's own folder when it has
       // one, else in a new folder like any new conversation.
       const [{ workingDir }, settings] = await Promise.all([
@@ -53,8 +123,6 @@ export function useTurnIntoProject() {
         }),
         SettingsService.getSettings(),
       ]);
-      const name =
-        conversation.title?.trim() || t(I18nKey.PROJECTS$UNTITLED_PROJECT);
       const project = await ProjectsService.createProject({
         name,
         coordinator: {
@@ -67,23 +135,28 @@ export function useTurnIntoProject() {
       if (!coordinatorId) throw new Error("The project has no coordinator.");
       await AgentServerConversationService.sendMessage(coordinatorId, {
         role: "user",
-        content: [{ type: "text", text: turnIntoProjectMessage(conversation) }],
+        content: [
+          { type: "text", text: turnIntoProjectMessage(conversation, note) },
+        ],
       });
+      // Best effort: the project stands without the mark.
+      await AgentServerConversationService.updateConversationTags(
+        conversation.id,
+        { ...conversation.tags, [TURNED_INTO_PROJECT_TAG]: project.id },
+      ).catch(() => undefined);
       return coordinatorId;
     },
     meta: { disableToast: true },
-    onSuccess: (coordinatorId) => {
+    onSuccess: (coordinatorId, { conversation }) => {
       queryClient.invalidateQueries({ queryKey: projectsQueryRoot(backend) });
-      navigate(scopedPath(`/conversations/${coordinatorId}`));
+      queryClient.invalidateQueries({ queryKey: ["user", "conversations"] });
+      queryClient.invalidateQueries({
+        queryKey: ["user", "conversation", conversation.id],
+      });
+      onSuccess?.();
+      navigate(`/conversations/${coordinatorId}`);
     },
     onError: (error) =>
       displayApiErrorToast(error, t(I18nKey.PROJECTS$TURN_INTO_FAILED)),
   });
-
-  return {
-    /** Undefined while Projects is off. */
-    turnIntoProject: enabled ? mutation.mutate : undefined,
-    isPending: mutation.isPending,
-    pendingId: mutation.isPending ? mutation.variables?.id : undefined,
-  };
 }

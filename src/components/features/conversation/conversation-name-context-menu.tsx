@@ -24,12 +24,16 @@ import { ConversationNameContextMenuIconText } from "./conversation-name-context
 import { ArchivedDisabledTooltip } from "../context-menu/archived-disabled-tooltip";
 import { useIsArchivedConversation } from "#/hooks/use-is-archived-conversation";
 import { AppearancePortal } from "#/components/shared/appearance-portal";
+import {
+  turnIntoProjectLabel,
+  type TurnIntoProjectCommand,
+} from "#/hooks/mutation/use-turn-into-project";
 
 interface ConversationNameContextMenuProps {
   onClose: () => void;
   onRename?: (event: React.MouseEvent<HTMLButtonElement>) => void;
-  /** Turns the conversation into a project; set only while Projects is on. */
-  onTurnIntoProject?: (event: React.MouseEvent<HTMLButtonElement>) => void;
+  /** Turn into project (or Open project); set only while Projects is on. */
+  turnIntoProject?: TurnIntoProjectCommand;
   onDelete?: (event: React.MouseEvent<HTMLButtonElement>) => void;
   onStop?: (event: React.MouseEvent<HTMLButtonElement>) => void;
   onDisplayCost?: (event: React.MouseEvent<HTMLButtonElement>) => void;
@@ -94,7 +98,7 @@ function PublicShareToggle({
 export function ConversationNameContextMenu({
   onClose,
   onRename,
-  onTurnIntoProject,
+  turnIntoProject,
   onDelete,
   onStop,
   onDisplayCost,
@@ -213,16 +217,16 @@ export function ConversationNameContextMenu({
         </ContextMenuListItem>
       )}
 
-      {onTurnIntoProject && (
+      {turnIntoProject && (
         <>
           <Divider testId="separator-project" inset="menu" />
           <ContextMenuListItem
             testId="turn-into-project-button"
-            onClick={onTurnIntoProject}
+            onClick={turnIntoProject.run}
           >
             <ConversationNameContextMenuIconText
               icon={<FolderKanban className="h-4 w-4" aria-hidden />}
-              text={t(I18nKey.PROJECTS$TURN_INTO)}
+              text={t(turnIntoProjectLabel(turnIntoProject.action))}
             />
           </ContextMenuListItem>
         </>

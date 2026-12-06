@@ -39,6 +39,7 @@ import { CanvasExtensionsRuntimeProvider } from "#/components/features/canvas-ex
 import { isMacDesktopShell } from "#/utils/desktop-shell";
 import { useDesktopFullScreen } from "#/hooks/use-desktop-full-screen";
 import { cn } from "#/utils/utils";
+import { TurnIntoProjectHost } from "#/components/features/projects/turn-into-project-modal";
 
 const EnvironmentSwitchOverlay = React.lazy(
   () => import("#/components/features/backends/environment-switch-overlay"),
@@ -241,6 +242,7 @@ function MainAppContent() {
           <React.Suspense fallback={null}>
             <EnvironmentSwitchOverlay />
             <CommandMenu />
+            <TurnIntoProjectHost />
           </React.Suspense>
           <React.Suspense fallback={null}>
             <SuperAdminSetupGuide />

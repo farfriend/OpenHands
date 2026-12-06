@@ -24,6 +24,7 @@ import { ConversationCardFooter } from "./conversation-card-footer";
 import { ConversationStatusBadges } from "./conversation-status-badges";
 import { isMissingSandboxStatus } from "#/utils/conversation-archive-status";
 import { useDownloadConversation } from "#/hooks/use-download-conversation";
+import type { TurnIntoProjectCommand } from "#/hooks/mutation/use-turn-into-project";
 
 interface ConversationCardProps {
   onClick?: () => void;
@@ -49,8 +50,8 @@ interface ConversationCardProps {
    * leaves this undefined there and the menu item disappears.
    */
   onEditTags?: () => void;
-  /** Turns the conversation into a project; set only while Projects is on. */
-  onTurnIntoProject?: () => void;
+  /** Turn into project (or Open project); set only while Projects is on. */
+  turnIntoProject?: TurnIntoProjectCommand;
   showOptions?: boolean;
   title: string;
   titlePending?: boolean;
@@ -101,7 +102,7 @@ export function ConversationCard({
   onNewConversationInSandbox,
   onChangeTitle,
   onEditTags,
-  onTurnIntoProject,
+  turnIntoProject,
   showOptions,
   title,
   titlePending,
@@ -209,7 +210,7 @@ export function ConversationCard({
   ) => {
     event.preventDefault();
     event.stopPropagation();
-    onTurnIntoProject?.();
+    turnIntoProject?.run();
     onContextMenuToggle?.(false);
   };
 
@@ -302,7 +303,7 @@ export function ConversationCard({
     onUnarchive ||
     onChangeTitle ||
     onEditTags ||
-    onTurnIntoProject ||
+    turnIntoProject ||
     onToggleShared ||
     showOptions
   );
@@ -401,8 +402,9 @@ export function ConversationCard({
                       onEdit={onChangeTitle && handleEdit}
                       onEditTags={onEditTags && handleEditTags}
                       onTurnIntoProject={
-                        onTurnIntoProject && handleTurnIntoProject
+                        turnIntoProject && handleTurnIntoProject
                       }
+                      turnIntoProjectAction={turnIntoProject?.action}
                       onDownloadViaVSCode={handleDownloadViaVSCode}
                       onDownloadConversation={handleDownloadConversation}
                       isShared={isShared}
@@ -440,7 +442,8 @@ export function ConversationCard({
                   }
                   onEdit={onChangeTitle && handleEdit}
                   onEditTags={onEditTags && handleEditTags}
-                  onTurnIntoProject={onTurnIntoProject && handleTurnIntoProject}
+                  onTurnIntoProject={turnIntoProject && handleTurnIntoProject}
+                  turnIntoProjectAction={turnIntoProject?.action}
                   onDownloadViaVSCode={handleDownloadViaVSCode}
                   onDownloadConversation={handleDownloadConversation}
                   isShared={isShared}

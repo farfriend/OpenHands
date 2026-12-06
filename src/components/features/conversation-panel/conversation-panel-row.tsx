@@ -9,6 +9,7 @@ import {
   isRuntimeUnavailableSandboxStatus,
 } from "#/utils/conversation-archive-status";
 import { ConversationCard } from "./conversation-card/conversation-card";
+import type { TurnIntoProjectCommand } from "#/hooks/mutation/use-turn-into-project";
 import { ConversationCardPreview } from "./conversation-card/conversation-card-preview";
 
 interface ConversationPanelRowProps {
@@ -39,8 +40,9 @@ interface ConversationPanelRowProps {
   handleStopConversation: (id: string) => void;
   handleNewConversationInSandbox: (sandboxId: string) => void;
   handleEditTags: (id: string) => void;
-  /** Undefined while Projects is off. */
-  handleTurnIntoProject?: (conversation: AppConversation) => void;
+  turnIntoProjectCommand: (
+    conversation: AppConversation,
+  ) => TurnIntoProjectCommand | undefined;
   handleConversationTitleChange: (id: string, title: string) => void;
   handleTogglePin: (conversation: AppConversation) => void;
   setOpenContextMenuId: (id: string | null) => void;
@@ -74,7 +76,7 @@ export const ConversationPanelRow = React.memo(function ConversationPanelRow({
   handleStopConversation,
   handleNewConversationInSandbox,
   handleEditTags,
-  handleTurnIntoProject,
+  turnIntoProjectCommand,
   handleConversationTitleChange,
   handleTogglePin,
   setOpenContextMenuId,
@@ -166,10 +168,8 @@ export const ConversationPanelRow = React.memo(function ConversationPanelRow({
           onEditTags={
             allowEditTags ? () => handleEditTags(conversation.id) : undefined
           }
-          onTurnIntoProject={
-            handleTurnIntoProject && !conversation.tags?.project && !isArchived
-              ? () => handleTurnIntoProject(conversation)
-              : undefined
+          turnIntoProject={
+            isArchived ? undefined : turnIntoProjectCommand(conversation)
           }
           onChangeTitle={(title) =>
             handleConversationTitleChange(conversation.id, title)
