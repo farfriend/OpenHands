@@ -125,7 +125,9 @@ describe("Turn into project", () => {
     expect((text as { text: string }).text).toContain(
       `[${TITLE}](conversation:5490d31ab85b49a3a447f027d73b77ea)`,
     );
-    expect((text as { text: string }).text).toMatch(/Ship tags first\.$/);
+    expect(send.mock.calls[1][1].content).toEqual([
+      { type: "text", text: "Ship tags first." },
+    ]);
     // The conversation keeps its tags and remembers its project.
     expect(tag).toHaveBeenCalledWith(CONVERSATION_ID, {
       pinned: "true",

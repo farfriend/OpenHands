@@ -32,20 +32,20 @@ export const TURNED_INTO_PROJECT_TAG = "turnedintoproject";
 
 /**
  * The coordinator's first message: system information naming the
- * conversation the user started the project from, then the user's own note
- * when they wrote one.
+ * conversation the user started the project from. Same wording as Agent
+ * Server's own, for servers that do not compose it yet.
  */
 export function turnIntoProjectMessage(
   conversation: Pick<TurnIntoProjectSource, "id" | "title">,
-  note = "",
 ) {
-  const mention = conversationMention(conversation.title, conversation.id);
-  const info =
-    `<system-information>The user has requested this new project based on ` +
-    `the conversation ${mention}. Read it with read_conversation. If you ` +
-    `need more than it returns, look the conversation up on this server by ` +
-    `its id, for example with the OpenHands SDK skill.</system-information>`;
-  return note.trim() ? `${info}\n\n${note.trim()}` : info;
+  const hex = conversation.id.toLowerCase().replace(/-/g, "");
+  return (
+    `[System: the user started this project from the conversation ` +
+    `${conversationMention(conversation.title, conversation.id)}.] Read ` +
+    `that conversation with read_conversation. If you need more of its ` +
+    `history than that returns, look the conversation up on this server by ` +
+    `its id, ${hex}, for example with the OpenHands SDK skill.`
+  );
 }
 
 export type TurnIntoProjectAction = "turn" | "open";
@@ -133,12 +133,14 @@ export function useTurnIntoProject({ onSuccess }: { onSuccess?: () => void }) {
       });
       const coordinatorId = project.coordinator_conversation_id;
       if (!coordinatorId) throw new Error("The project has no coordinator.");
-      await AgentServerConversationService.sendMessage(coordinatorId, {
-        role: "user",
-        content: [
-          { type: "text", text: turnIntoProjectMessage(conversation, note) },
-        ],
-      });
+      const send = (text: string) =>
+        AgentServerConversationService.sendMessage(coordinatorId, {
+          role: "user",
+          content: [{ type: "text", text }],
+        });
+      await send(turnIntoProjectMessage(conversation));
+      // The user's own words follow as their own message.
+      if (note.trim()) await send(note.trim());
       // Best effort: the project stands without the mark.
       await AgentServerConversationService.updateConversationTags(
         conversation.id,
