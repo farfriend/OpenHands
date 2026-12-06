@@ -1,7 +1,9 @@
 import React from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import ProjectsService from "#/api/projects-service/projects-service.api";
+import ProjectsService, {
+  projectIdKey,
+} from "#/api/projects-service/projects-service.api";
 import AgentServerConversationService from "#/api/conversation-service/agent-server-conversation-service.api";
 import { resolveNewConversationWorkspace } from "#/api/conversation-workspace";
 import { buildConversationLaunchPolicies } from "#/api/agent-server-adapter";
@@ -11,6 +13,7 @@ import { useActiveBackend } from "#/contexts/active-backend-context";
 import { useNavigation } from "#/context/navigation-context";
 import {
   projectsQueryRoot,
+  useProjects,
   useProjectsEnabled,
 } from "#/hooks/query/use-projects";
 import { I18nKey } from "#/i18n/declaration";
@@ -44,7 +47,10 @@ export function turnIntoProjectMessage(
     `${conversationMention(conversation.title, conversation.id)}.] Read ` +
     `that conversation with read_conversation. If you need more of its ` +
     `history than that returns, look the conversation up on this server by ` +
-    `its id, ${hex}, for example with the OpenHands SDK skill.`
+    `its id, ${hex}, for example with the OpenHands SDK skill. A ` +
+    `suggestion for your first step: save what is useful there to project ` +
+    `memory, such as the user's goal, preferences and decisions, so later ` +
+    `conversations in the project start with it.`
   );
 }
 
@@ -58,12 +64,14 @@ export interface TurnIntoProjectCommand {
 /**
  * The Turn into project command of any conversation: undefined while
  * Projects is off and for a conversation that is already in a project. A
- * conversation turned into a project earlier opens that project instead.
+ * conversation turned into a project earlier opens that project instead,
+ * while the project exists.
  */
 export function useTurnIntoProjectCommands() {
   const enabled = useProjectsEnabled();
   const open = useTurnIntoProjectStore((state) => state.open);
   const { navigate } = useNavigation();
+  const { data: projects } = useProjects();
   return React.useCallback(
     (
       conversation: TurnIntoProjectSource | null | undefined,
@@ -72,11 +80,17 @@ export function useTurnIntoProjectCommands() {
         return undefined;
       }
       const projectId = conversation.tags?.[TURNED_INTO_PROJECT_TAG];
-      return projectId
+      // A deleted project frees the conversation to be turned again; while
+      // the list loads, the project is taken to exist.
+      const projectExists =
+        !!projectId &&
+        (!projects ||
+          projects.some((p) => projectIdKey(p.id) === projectIdKey(projectId)));
+      return projectExists
         ? { action: "open", run: () => navigate(projectPath(projectId)) }
         : { action: "turn", run: () => open(conversation) };
     },
-    [enabled, open, navigate],
+    [enabled, open, navigate, projects],
   );
 }
 
